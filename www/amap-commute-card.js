@@ -8,8 +8,11 @@ const css = `
   main { max-width:960px; margin:auto; padding:clamp(10px,3vw,32px); display:grid; gap:16px }
   article { background:var(--ha-card-background,var(--card-background-color)); border:1px solid var(--divider-color);
     border-radius:16px; padding:18px 20px; min-width:0 }
-  header,.leg { display:flex; align-items:baseline; justify-content:space-between; gap:12px }
-  header { margin-bottom:16px; flex-wrap:wrap; align-items:center; gap:6px 12px } header h2 { margin-inline-end:auto }
+  .leg { display:flex; align-items:baseline; justify-content:space-between; gap:12px }
+  header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 10px; margin-bottom:14px }
+  header:has(.departure:not([hidden])) h2 { grid-column:1/-1 }
+  .departure { grid-column:1; min-width:0 }
+  header > .refresh,header > time { grid-column:2; justify-self:end }
   .refresh { display:inline-flex; gap:6px; align-items:center; justify-content:center; min-width:40px; min-height:40px;
     padding:0 6px; border:0; border-radius:8px; background:transparent; color:var(--secondary-text-color); font:inherit; cursor:pointer }
   .refresh:hover { background:color-mix(in srgb,currentColor 8%,transparent) }
@@ -33,8 +36,6 @@ const css = `
   .leg { flex-wrap:wrap; gap:4px 10px } .numbers { white-space:nowrap }
   .bar { display:flex; height:10px; border-radius:4px; overflow:hidden; margin:9px 0 6px }
   .steps { margin-top:6px; font-size:.9rem } .steps ol { list-style:decimal; padding-inline-start:1.6em }
-  .departure { margin:0 0 16px; padding:14px 16px; border-inline-start:3px solid var(--primary-color);
-    border-radius:0 10px 10px 0; background:color-mix(in srgb,var(--primary-color) 5%,var(--ha-card-background,var(--card-background-color))) }
   .eta { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px }
   .arrival { font-size:1rem; line-height:1.5 }
   .latest b { font-size:1.65rem; font-variant-numeric:tabular-nums; white-space:nowrap }
@@ -50,7 +51,7 @@ const css = `
   .traffic-key i { width:8px; height:8px; border-radius:50% }
   .steps li { padding:4px 0 } .empty { padding:8px 0 }
   @media(max-width:600px){main{padding:10px}article{padding:14px}.plans{grid-template-columns:1fr}
-    .departure{padding:10px 12px}.eta{gap:2px 8px}.note{font-size:.9rem}.latest b{font-size:1.55rem}
+    .eta{gap:2px 8px}.note{font-size:.9rem}.latest b{font-size:1.55rem}
     button.plan{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 8px}
     button.plan .metrics{justify-content:flex-end}button.plan small{grid-column:1/-1}
     }
@@ -328,7 +329,7 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
   cutoff.append("最晚 ", element("b"), " 出发");
   latest.append(cutoff, element("span", undefined, "target"));
   departure.append(latest, eta);
-  card.append(departure);
+  header.querySelector("h2").after(departure);
   if (a.selection_fallback) card.append(element("p", "本次未匹配到原选路线，暂用其他可用方案。"));
   if (a.plans?.length) card.append(planChooser(selectPlan, route.selector, a));
 
