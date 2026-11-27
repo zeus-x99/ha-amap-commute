@@ -1,0 +1,110 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "路线设置",
+        "description": "先填写路线名称和高德 Web 服务 Key，下一步选择地点。",
+        "data": {
+          "name": "路线名称",
+          "api_key": "高德 Web 服务 Key",
+          "refresh_minutes": "数据刷新间隔（分钟）",
+          "arrival_time": "目标到达时间",
+          "update_start": "自动更新开始时间",
+          "update_end": "自动更新结束时间"
+        },
+        "data_description": {
+          "refresh_minutes": "每隔多少分钟重新获取路线、预计用时和路况。可填 1 至 1440 的整数。",
+          "arrival_time": "按当地时间和所选方案的车程估算最晚出发时间。",
+          "update_end": "按 Home Assistant 当地时间每天生效。结束早于开始表示跨午夜，两者相同表示全天。"
+        }
+      },
+      "settings": {
+        "title": "路线设置",
+        "description": "先填写路线名称和高德 Web 服务 Key，下一步选择地点。",
+        "data": {
+          "name": "路线名称",
+          "api_key": "高德 Web 服务 Key",
+          "refresh_minutes": "数据刷新间隔（分钟）",
+          "arrival_time": "目标到达时间",
+          "update_start": "自动更新开始时间",
+          "update_end": "自动更新结束时间"
+        },
+        "data_description": {
+          "refresh_minutes": "每隔多少分钟重新获取路线、预计用时和路况。可填 1 至 1440 的整数。",
+          "arrival_time": "按当地时间和所选方案的车程估算最晚出发时间。",
+          "update_end": "按 Home Assistant 当地时间每天生效。结束早于开始表示跨午夜，两者相同表示全天。"
+        }
+      },
+      "reconfigure": {
+        "title": "路线设置",
+        "description": "先填写路线名称和高德 Web 服务 Key，下一步选择地点。",
+        "data": {
+          "name": "路线名称",
+          "api_key": "高德 Web 服务 Key",
+          "refresh_minutes": "数据刷新间隔（分钟）",
+          "arrival_time": "目标到达时间",
+          "update_start": "自动更新开始时间",
+          "update_end": "自动更新结束时间"
+        },
+        "data_description": {
+          "refresh_minutes": "每隔多少分钟重新获取路线、预计用时和路况。可填 1 至 1440 的整数。",
+          "arrival_time": "按当地时间和所选方案的车程估算最晚出发时间。",
+          "update_end": "按 Home Assistant 当地时间每天生效。结束早于开始表示跨午夜，两者相同表示全天。"
+        }
+      },
+      "itinerary": {
+        "title": "规划通勤路线",
+        "description": "当前顺序：{route}\n\n按出发顺序添加起点、途经点和终点。至少两个地点即可保存。",
+        "menu_options": {
+          "search": "按地名搜索地点",
+          "edit": "调整顺序或手填坐标",
+          "settings": "修改路线设置",
+          "save": "验证并保存路线"
+        }
+      },
+      "search": {
+        "title": "搜索并选择地点",
+        "description": "当前顺序：{route}\n\n输入地名后提交，候选会出现在本页下方。选择候选后，指定追加到末尾或替换的站点，再次提交。修改地名或城市可重新搜索，清空地名可返回。",
+        "data": {
+          "keyword": "地名或关键词",
+          "city": "城市（选填）",
+          "place": "候选地点",
+          "target": "添加到末尾，或选择要替换的站点"
+        }
+      },
+      "edit": {
+        "title": "编辑地点和顺序",
+        "description": "每行一个地点，格式为 地点名|经度,纬度（GCJ-02）。移动整行可排序，删除整行可移除地点。",
+        "data": {
+          "stops": "地点列表"
+        }
+      },
+      "save": {
+        "title": "路线验证失败",
+        "description": "点击提交返回路线，可修改地点或 Key 后重试。"
+      }
+    },
+    "error": {
+      "invalid_name": "请输入路线名称",
+      "invalid_stops": "请检查地点名称、坐标和顺序，相邻地点需不同。",
+      "amap_error": "高德返回错误码 {code}，请检查 Key、权限和配额。",
+      "cannot_connect": "无法获取完整驾车路线，请检查网络和地点后重试。",
+      "empty_key": "请输入高德 Web 服务 Key。",
+      "no_places": "未找到匹配地点，请修改关键词或城市后重试。",
+      "search_failed": "暂时无法搜索高德地点，请重试。",
+      "duplicate_stop": "相邻两个地点坐标相同，请重新选择。",
+      "choose_target": "请选择追加到末尾，或指定一个要替换的站点。",
+      "whole_minutes": "请输入整数分钟。"
+    },
+    "abort": {
+      "reconfigure_successful": "路线已更新。"
+    }
+  },
+  "selector": {
+    "stop_target": {
+      "options": {
+        "append": "追加到路线末尾"
+      }
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Route settings",
+        "description": "Enter a route name and Amap Web Service key, then choose your stops.",
+        "data": {
+          "name": "Route name",
+          "api_key": "Amap Web Service key",
+          "refresh_minutes": "Data refresh interval (minutes)",
+          "arrival_time": "Arrive before",
+          "update_start": "Start automatic updates at",
+          "update_end": "Stop automatic updates at"
+        },
+        "data_description": {
+          "refresh_minutes": "Fetch routes, travel times and traffic every 1–1440 minutes. Enter a whole number.",
+          "arrival_time": "Estimate when to leave using local time and the selected route.",
+          "update_end": "Uses Home Assistant local time each day. An earlier end time spans midnight. Equal times allow updates all day."
+        }
+      },
+      "settings": {
+        "title": "Route settings",
+        "description": "Enter a route name and Amap Web Service key, then choose your stops.",
+        "data": {
+          "name": "Route name",
+          "api_key": "Amap Web Service key",
+          "refresh_minutes": "Data refresh interval (minutes)",
+          "arrival_time": "Arrive before",
+          "update_start": "Start automatic updates at",
+          "update_end": "Stop automatic updates at"
+        },
+        "data_description": {
+          "refresh_minutes": "Fetch routes, travel times and traffic every 1–1440 minutes. Enter a whole number.",
+          "arrival_time": "Estimate when to leave using local time and the selected route.",
+          "update_end": "Uses Home Assistant local time each day. An earlier end time spans midnight. Equal times allow updates all day."
+        }
+      },
+      "reconfigure": {
+        "title": "Route settings",
+        "description": "Enter a route name and Amap Web Service key, then choose your stops.",
+        "data": {
+          "name": "Route name",
+          "api_key": "Amap Web Service key",
+          "refresh_minutes": "Data refresh interval (minutes)",
+          "arrival_time": "Arrive before",
+          "update_start": "Start automatic updates at",
+          "update_end": "Stop automatic updates at"
+        },
+        "data_description": {
+          "refresh_minutes": "Fetch routes, travel times and traffic every 1–1440 minutes. Enter a whole number.",
+          "arrival_time": "Estimate when to leave using local time and the selected route.",
+          "update_end": "Uses Home Assistant local time each day. An earlier end time spans midnight. Equal times allow updates all day."
+        }
+      },
+      "itinerary": {
+        "title": "Build your itinerary",
+        "description": "Current order: {route}\n\nAdd stops in travel order. Save once you have at least two.",
+        "menu_options": {
+          "search": "Find a place",
+          "edit": "Reorder stops or edit coordinates",
+          "settings": "Edit route settings",
+          "save": "Verify and save itinerary"
+        }
+      },
+      "search": {
+        "title": "Find and select a place",
+        "description": "Current order: {route}\n\nSubmit a place name to see matches below. Select a match and choose whether to append or replace a stop, then submit. Change the query to search again, or clear the name to return.",
+        "data": {
+          "keyword": "Place name or keyword",
+          "city": "City (optional)",
+          "place": "Matching places",
+          "target": "Append or choose the stop to replace"
+        }
+      },
+      "edit": {
+        "title": "Edit stops and order",
+        "description": "Use one Name|longitude,latitude (GCJ-02) per line. Move lines to reorder or delete lines to remove stops.",
+        "data": {
+          "stops": "Ordered stops"
+        }
+      },
+      "save": {
+        "title": "Could not verify itinerary",
+        "description": "Submit to return to the itinerary and edit your stops or key."
+      }
+    },
+    "error": {
+      "invalid_name": "Enter a route name.",
+      "invalid_stops": "Check stop names and coordinates. Adjacent stops must differ.",
+      "amap_error": "Amap error {code}. Check the key, permissions and quota.",
+      "cannot_connect": "Could not retrieve the driving route. Check connectivity and stops.",
+      "empty_key": "Enter an Amap Web Service key.",
+      "no_places": "No matches. Try a different name or city.",
+      "search_failed": "Amap place search is temporarily unavailable. Try again.",
+      "duplicate_stop": "Adjacent stops have the same coordinates. Choose another place.",
+      "choose_target": "Choose append or select a stop to replace.",
+      "whole_minutes": "Enter a whole number of minutes."
+    },
+    "abort": {
+      "reconfigure_successful": "Route updated."
+    }
+  },
+  "selector": {
+    "stop_target": {
+      "options": {
+        "append": "Append to itinerary"
+      }
+    }
+  }
+}
