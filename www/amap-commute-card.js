@@ -28,27 +28,23 @@ const css = `
   .leg { flex-wrap:wrap; gap:4px 10px } .numbers { white-space:nowrap }
   .bar { display:flex; height:10px; border-radius:4px; overflow:hidden; margin:9px 0 6px }
   .steps { margin-top:6px; font-size:.9rem } .steps ol { list-style:decimal; padding-inline-start:1.6em }
-  .departure { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0 0 16px;
-    padding:16px 18px; border-radius:12px; background:color-mix(in srgb,var(--primary-color) 7%,var(--ha-card-background,var(--card-background-color))) }
-  .departure[hidden],.timing[hidden] { display:none }
-  .timing { display:grid; align-content:start; gap:4px; min-width:0 }
-  .timing + .timing { padding-inline-start:18px; border-inline-start:1px solid var(--divider-color) }
-  .timing[hidden] + .timing { padding:0; border:0; grid-column:1/-1 }
-  .timing dt,.timing dd { margin:0 }
-  .timing dt { font-size:.86rem; color:var(--secondary-text-color) }
-  .clock { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; line-height:1.16 }
-  .clock b { font-size:clamp(1.7rem,3vw,2.35rem); font-weight:650; letter-spacing:-.035em; font-variant-numeric:tabular-nums }
-  .clock span:empty { display:none }
-  .clock span:not(:empty) { font-size:.8rem }
-  .timing .note { font-size:.83rem; color:var(--secondary-text-color); overflow-wrap:anywhere }
-  .timing .note[data-tone=early] { color:var(--success-color,#148658) }
-  .timing .note[data-tone=late] { color:var(--error-color,#c53730) }
+  .departure { margin:0 0 16px; padding:14px 16px; border-inline-start:3px solid var(--primary-color);
+    border-radius:0 10px 10px 0; background:color-mix(in srgb,var(--primary-color) 5%,var(--ha-card-background,var(--card-background-color))) }
+  .eta { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px }
+  .arrival { font-size:1rem; line-height:1.5 }
+  .arrival b { font-size:1.65rem; font-variant-numeric:tabular-nums; white-space:nowrap }
+  .note { font-size:1rem; font-weight:600 }
+  .note[data-tone=late] { color:var(--error-color,#bf3030) }
+  .latest { display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:6px; color:var(--secondary-text-color); font-size:.9rem }
+  .latest b { color:var(--primary-text-color); font-weight:600 }
+  .arrival[hidden] { display:none }
+  .current-plan { font-weight:600; color:var(--primary-color); margin-inline-end:.5em }
   .traffic-key { display:flex; flex-wrap:wrap; gap:3px 12px }
   .traffic-key span { display:inline-flex; align-items:center; gap:4px }
   .traffic-key i { width:8px; height:8px; border-radius:50% }
   .steps li { padding:4px 0 } .empty { padding:8px 0 }
   @media(max-width:600px){main{padding:10px}article{padding:14px}.plans{grid-template-columns:1fr}
-    .departure{padding:12px;gap:10px}.timing + .timing{padding-inline-start:12px}
+    .departure{padding:10px 12px}.eta{display:grid;gap:0}.arrival b{font-size:1.55rem}
     button.plan{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 8px}
     button.plan .metrics{justify-content:flex-end}button.plan small{grid-column:1/-1}
     }
@@ -169,23 +165,8 @@ function departureAt(advice, formatter, now) {
   };
 }
 
-function timing(label, key) {
-  const group = element("div", undefined, "timing " + key);
-  const clock = element("dd", undefined, "clock");
-  clock.append(element("span"), element("b"));
-  group.append(element("dt", label), clock, element("dd", undefined, "note"));
-  return group;
-}
-
 function setText(node, text) {
   if (node.textContent !== text) node.textContent = text;
-}
-
-function updateTiming(group, value, note) {
-  const split = value.lastIndexOf(" ") + 1;
-  setText(group.querySelector(".clock span"), value.slice(0, split).trim());
-  setText(group.querySelector(".clock b"), value.slice(split));
-  setText(group.querySelector(".note"), note);
 }
 
 function updateDeparture(route, formatter, now) {
@@ -205,20 +186,19 @@ function updateDeparture(route, formatter, now) {
       (margin < 0 ? "预计晚到 " : "预计提前 ") + formatDuration(Math.abs(margin));
     if (advice.tomorrow) status = "相对今天目标，" + status;
   }
-  const eta = line.querySelector(".eta");
+  const eta = line.querySelector(".arrival");
   eta.hidden = !advice.eta;
-  if (advice.eta) {
-    updateTiming(eta, advice.eta, status);
-    const note = eta.querySelector(".note");
-    const tone = margin < 0 ? "late" : margin > 0 ? "early" : "";
-    if (note.dataset.tone !== tone) note.dataset.tone = tone;
-  }
+  if (advice.eta) setText(eta.querySelector("b"), advice.eta);
+  const note = line.querySelector(".note");
+  setText(note, status);
+  const tone = margin < 0 ? "late" : "";
+  if (note.dataset.tone !== tone) note.dataset.tone = tone;
   const leaveDay = advice.leave_at.slice(0, 10);
   const today = localTime(formatter, now).slice(0, 10);
   const leavePrefix = leaveDay === today ? "" :
     advice.tomorrow && leaveDay === advice.arrive_by.slice(0, 10) ? "明天 " : leaveDay + " ";
-  updateTiming(line.querySelector(".latest"), leavePrefix + advice.leave_at.slice(11, 16),
-    advice.eta ? target : target + " · " + status);
+  setText(line.querySelector(".latest b"), leavePrefix + advice.leave_at.slice(11, 16));
+  setText(line.querySelector(".target"), "目标：" + target);
 }
 
 function planChooser(selectPlan, selector, attributes) {
@@ -231,7 +211,11 @@ function planChooser(selectPlan, selector, attributes) {
     const option = "方案 " + number;
     const button = element(multiple ? "button" : "div", undefined, "plan");
     const title = option + (plan.recommended ? (attributes.chunked ? " · 分段推荐" : " · 高德推荐") : "");
-    if (multiple || number !== 1) button.append(element("span", title, "plan-label"));
+    if (multiple || number !== 1) {
+      const label = element("span", title, "plan-label");
+      if (multiple && index === attributes.selected_index) label.prepend(element("span", "已选", "current-plan"));
+      button.append(label);
+    }
     const metrics = element("div", undefined, "metrics");
     metrics.append(element("strong", formatDuration(plan.minutes)), element("span", formatDistance(plan.km)));
     const traffic = plan.congested_km == null ? "路况未知" : "已知拥堵 " + formatDistance(plan.congested_km);
@@ -305,8 +289,16 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
     time.dateTime = a.updated_at;
     header.insertBefore(time, header.querySelector(".refresh"));
   }
-  const departure = element("dl", undefined, "departure");
-  departure.append(timing("现在出发，预计到达", "eta"), timing("最晚出发", "latest"));
+  const departure = element("div", undefined, "departure");
+  const eta = element("p", undefined, "eta");
+  const arrival = element("span", undefined, "arrival");
+  arrival.append("现在出发，", element("b"), " 到达");
+  eta.append(arrival, element("span", undefined, "note"));
+  const latest = element("p", undefined, "latest");
+  const cutoff = element("span");
+  cutoff.append("最晚 ", element("b"), " 出发");
+  latest.append(cutoff, element("span", undefined, "target"));
+  departure.append(eta, latest);
   card.append(departure);
   if (a.selection_fallback) card.append(element("p", "本次未匹配到原选路线，暂用其他可用方案。"));
   if (a.plans?.length) card.append(planChooser(selectPlan, route.selector, a));
