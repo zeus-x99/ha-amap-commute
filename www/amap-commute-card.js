@@ -9,14 +9,16 @@ const css = `
   article { background:var(--ha-card-background,var(--card-background-color)); border:1px solid var(--divider-color);
     border-radius:16px; padding:18px 20px; min-width:0 }
   header,.leg { display:flex; align-items:baseline; justify-content:space-between; gap:12px }
-  header { margin-bottom:14px; flex-wrap:wrap } header h2 { margin-inline-end:auto }
-  .refresh { border:0; background:transparent; color:var(--primary-color); font:inherit; font-size:.85rem; cursor:pointer; padding:4px }
+  header { margin-bottom:16px; flex-wrap:wrap; align-items:center; gap:6px 12px } header h2 { margin-inline-end:auto }
+  .refresh { border:1px solid var(--divider-color); border-radius:8px; background:transparent; color:var(--primary-text-color);
+    font:inherit; font-size:.85rem; cursor:pointer; padding:5px 10px; min-height:34px }
+  button:focus-visible,summary:focus-visible,a:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px }
   .refresh:disabled { opacity:.6; cursor:default } h2,p { margin:0 } h2 { font-size:1.18rem; overflow-wrap:anywhere }
   small,time,.roads { color:var(--secondary-text-color); font-size:.83rem }
   time { white-space:nowrap } .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:8px }
   .plan { display:grid; align-content:start; gap:5px; text-align:left; font:inherit; color:inherit; min-width:0 }
   button.plan { padding:10px 12px; border:1px solid var(--divider-color); border-radius:10px; background:transparent; cursor:pointer }
-  .plan[aria-pressed=true] { border-color:var(--primary-color); box-shadow:inset 0 0 0 1px var(--primary-color) }
+  .plan[aria-pressed=true] { background:color-mix(in srgb,var(--primary-color) 6%,transparent); border-color:var(--primary-color); box-shadow:inset 0 0 0 1px var(--primary-color) }
   .plan-label { font-size:.8rem } .metrics { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px }
   strong { font-size:1.45rem; font-variant-numeric:tabular-nums } .metrics span,.numbers { font-size:.9rem }
   details.itinerary { border-top:1px solid var(--divider-color); margin-top:14px; padding-top:10px }
@@ -26,10 +28,30 @@ const css = `
   .leg { flex-wrap:wrap; gap:4px 10px } .numbers { white-space:nowrap }
   .bar { display:flex; height:10px; border-radius:4px; overflow:hidden; margin:9px 0 6px }
   .steps { margin-top:6px; font-size:.9rem } .steps ol { list-style:decimal; padding-inline-start:1.6em }
-  .departure { margin-bottom:12px } .departure small { display:inline-block; margin-inline-start:8px }
+  .departure { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0 0 16px;
+    padding:16px 18px; border-radius:12px; background:color-mix(in srgb,var(--primary-color) 7%,var(--ha-card-background,var(--card-background-color))) }
+  .departure[hidden],.timing[hidden] { display:none }
+  .timing { display:grid; align-content:start; gap:4px; min-width:0 }
+  .timing + .timing { padding-inline-start:18px; border-inline-start:1px solid var(--divider-color) }
+  .timing[hidden] + .timing { padding:0; border:0; grid-column:1/-1 }
+  .timing dt,.timing dd { margin:0 }
+  .timing dt { font-size:.86rem; color:var(--secondary-text-color) }
+  .clock { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; line-height:1.16 }
+  .clock b { font-size:clamp(1.7rem,3vw,2.35rem); font-weight:650; letter-spacing:-.035em; font-variant-numeric:tabular-nums }
+  .clock span:empty { display:none }
+  .clock span:not(:empty) { font-size:.8rem }
+  .timing .note { font-size:.83rem; color:var(--secondary-text-color); overflow-wrap:anywhere }
+  .timing .note[data-tone=early] { color:var(--success-color,#148658) }
+  .timing .note[data-tone=late] { color:var(--error-color,#c53730) }
+  .traffic-key { display:flex; flex-wrap:wrap; gap:3px 12px }
+  .traffic-key span { display:inline-flex; align-items:center; gap:4px }
+  .traffic-key i { width:8px; height:8px; border-radius:50% }
   .steps li { padding:4px 0 } .empty { padding:8px 0 }
   @media(max-width:600px){main{padding:10px}article{padding:14px}.plans{grid-template-columns:1fr}
-    button.plan{grid-template-columns:auto 1fr;align-items:baseline;column-gap:14px}button.plan small{grid-column:2}}
+    .departure{padding:12px;gap:10px}.timing + .timing{padding-inline-start:12px}
+    button.plan{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 8px}
+    button.plan .metrics{justify-content:flex-end}button.plan small{grid-column:1/-1}
+    }
 `;
 
 function element(tag, text, cls) {
@@ -73,7 +95,7 @@ function segmentRow(leg, showMetrics) {
   row.append(head);
   const bar = element("div", undefined, "bar");
   bar.setAttribute("aria-hidden", "true");
-  const parts = [];
+  const legend = element("small", undefined, "traffic-key");
   for (const [status, color] of Object.entries(colors)) {
     const meters = leg.traffic_meters?.[status];
     if (!(meters > 0)) continue;
@@ -81,9 +103,15 @@ function segmentRow(leg, showMetrics) {
     piece.style.flexGrow = meters;
     piece.style.backgroundColor = color;
     bar.append(piece);
-    parts.push(status + " " + formatDistance(meters / 1000));
+    const label = element("span", status + " " + formatDistance(meters / 1000));
+    const dot = element("i");
+    dot.style.backgroundColor = color;
+    dot.setAttribute("aria-hidden", "true");
+    label.prepend(dot);
+    legend.append(label);
   }
-  row.append(bar, element("small", parts.join(" · ") || "暂无路况数据"));
+  if (legend.childElementCount) row.append(bar, legend);
+  else row.append(element("small", "暂无路况数据"));
   if (leg.steps?.length) {
     const directions = element("details", undefined, "steps");
     directions.append(element("summary", "导航步骤（" + leg.steps.length + "）"));
@@ -141,17 +169,35 @@ function departureAt(advice, formatter, now) {
   };
 }
 
+function timing(label, key) {
+  const group = element("div", undefined, "timing " + key);
+  const clock = element("dd", undefined, "clock");
+  clock.append(element("span"), element("b"));
+  group.append(element("dt", label), clock, element("dd", undefined, "note"));
+  return group;
+}
+
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+function updateTiming(group, value, note) {
+  const split = value.lastIndexOf(" ") + 1;
+  setText(group.querySelector(".clock span"), value.slice(0, split).trim());
+  setText(group.querySelector(".clock b"), value.slice(split));
+  setText(group.querySelector(".note"), note);
+}
+
 function updateDeparture(route, formatter, now) {
   const line = route.card.querySelector(".departure");
   if (!line) return;
   const advice = departureAt(route.sensor.attributes.departure, formatter, now);
   line.hidden = !advice;
   if (!advice) return;
+
   const arrival = advice.arrive_by.slice(11, 19);
   const target = (advice.tomorrow ? "明天 " : "今天 ") +
-    (arrival.endsWith(":00") ? arrival.slice(0, 5) : arrival);
-  const leaveDay = advice.leave_at.slice(0, 10);
-  const leavePrefix = leaveDay === advice.arrive_by.slice(0, 10) ? "" : leaveDay + " ";
+    (arrival.endsWith(":00") ? arrival.slice(0, 5) : arrival) + " 前到达";
   const margin = advice.margin_minutes;
   let status = "按本次路况";
   if (Number.isFinite(margin)) {
@@ -159,11 +205,20 @@ function updateDeparture(route, formatter, now) {
       (margin < 0 ? "预计晚到 " : "预计提前 ") + formatDuration(Math.abs(margin));
     if (advice.tomorrow) status = "相对今天目标，" + status;
   }
-  const leaveText = "最晚 " + leavePrefix + advice.leave_at.slice(11, 16) + " 出发";
-  const etaText = advice.eta ? "现在出发，预计 " + advice.eta + " 到达 · " : "";
-  const statusText = etaText + target + " 前到达 · " + status;
-  if (line.firstChild.textContent !== leaveText) line.firstChild.textContent = leaveText;
-  if (line.lastChild.textContent !== statusText) line.lastChild.textContent = statusText;
+  const eta = line.querySelector(".eta");
+  eta.hidden = !advice.eta;
+  if (advice.eta) {
+    updateTiming(eta, advice.eta, status);
+    const note = eta.querySelector(".note");
+    const tone = margin < 0 ? "late" : margin > 0 ? "early" : "";
+    if (note.dataset.tone !== tone) note.dataset.tone = tone;
+  }
+  const leaveDay = advice.leave_at.slice(0, 10);
+  const today = localTime(formatter, now).slice(0, 10);
+  const leavePrefix = leaveDay === today ? "" :
+    advice.tomorrow && leaveDay === advice.arrive_by.slice(0, 10) ? "明天 " : leaveDay + " ";
+  updateTiming(line.querySelector(".latest"), leavePrefix + advice.leave_at.slice(11, 16),
+    advice.eta ? target : target + " · " + status);
 }
 
 function planChooser(selectPlan, selector, attributes) {
@@ -250,8 +305,8 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
     time.dateTime = a.updated_at;
     header.insertBefore(time, header.querySelector(".refresh"));
   }
-  const departure = element("p", undefined, "departure");
-  departure.append(element("b"), element("small"));
+  const departure = element("dl", undefined, "departure");
+  departure.append(timing("现在出发，预计到达", "eta"), timing("最晚出发", "latest"));
   card.append(departure);
   if (a.selection_fallback) card.append(element("p", "本次未匹配到原选路线，暂用其他可用方案。"));
   if (a.plans?.length) card.append(planChooser(selectPlan, route.selector, a));
