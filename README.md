@@ -18,6 +18,14 @@ Home Assistant 自定义集成，使用高德 Web 服务 API 查询驾车通勤�
 
 **试用模拟卡片**：下载或克隆本仓库后，在浏览器中打开示例文件，即可切换三个方案、展开导航步骤，也可以缩窄窗口查看手机版。示例直接加载仓库中的通勤卡，全部数据在本地生成，无需安装 Home Assistant 或填写 Key。[打开示例源文件](examples/preview.html)
 
+## 获取高德 Web 服务 API Key
+
+使用真实路线前，需要申请自己的**高德 Web 服务 API Key**。Home Assistant 会用它搜索地点、规划驾车路线并获取路况。
+
+1. 登录高德开放平台，在 **应用管理 → 我的应用** 中打开已有应用，或点击 **创建新应用**。[进入高德控制台](https://console.amap.com/dev/key/app)
+2. 在应用中点击 **添加 Key**，填写名称（例如 `Home Assistant 通勤`），将**服务平台**选为 **Web 服务**，然后提交。[高德官方申请指南](https://lbs.amap.com/api/webservice/create-project-and-key)
+3. 复制生成的 Key。添加「高德通勤」集成时，将它粘贴到配置向导的 **高德 Web 服务 Key** 字段。
+
 ## 安装集成
 
 1. 将本仓库的 `custom_components/amap_commute` 目录复制到 Home Assistant 配置目录的 `custom_components/` 下。
