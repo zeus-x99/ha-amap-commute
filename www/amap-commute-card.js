@@ -10,8 +10,12 @@ const css = `
     border-radius:16px; padding:18px 20px; min-width:0 }
   header,.leg { display:flex; align-items:baseline; justify-content:space-between; gap:12px }
   header { margin-bottom:16px; flex-wrap:wrap; align-items:center; gap:6px 12px } header h2 { margin-inline-end:auto }
-  .refresh { border:1px solid var(--divider-color); border-radius:8px; background:transparent; color:var(--primary-text-color);
-    font:inherit; font-size:.85rem; cursor:pointer; padding:5px 10px; min-height:34px }
+  .refresh { display:inline-flex; gap:6px; align-items:center; justify-content:center; min-width:40px; min-height:40px;
+    padding:0 6px; border:0; border-radius:8px; background:transparent; color:var(--secondary-text-color); font:inherit; cursor:pointer }
+  .refresh:hover { background:color-mix(in srgb,currentColor 8%,transparent) }
+  .refresh-icon { font:1.4rem/1 system-ui,sans-serif; color:var(--primary-color) }
+  @media(prefers-reduced-motion:no-preference){.refresh:disabled .refresh-icon{animation:spin 1s linear infinite}}
+  @keyframes spin { to {transform:rotate(360deg)} }
   button:focus-visible,summary:focus-visible,a:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px }
   .refresh:disabled { opacity:.6; cursor:default } h2,p { margin:0 } h2 { font-size:1.18rem; overflow-wrap:anywhere }
   small,time,.roads { color:var(--secondary-text-color); font-size:.83rem }
@@ -268,11 +272,18 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
   const header = element("header");
   header.append(element("h2", route.title));
   card.append(header);
+  let refreshButton;
   if (route.refreshId && !route.disabled) {
-    const button = element("button", refreshing ? "刷新中…" : "立即刷新", "refresh");
+    const button = element("button", undefined, "refresh");
     button.type = "button";
     button.disabled = refreshing;
-    button.setAttribute("aria-label", route.title + "立即刷新");
+    if (refreshing) button.setAttribute("aria-busy", "true");
+    button.title = "立即刷新";
+    button.setAttribute("aria-label", route.title + "，立即刷新");
+    const icon = element("span", "↻", "refresh-icon");
+    icon.setAttribute("aria-hidden", "true");
+    button.append(icon);
+    refreshButton = button;
     button.onclick = () => refresh(id, route.refreshId);
     header.append(button);
   }
@@ -288,7 +299,12 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
     if (timestamp.toDateString() !== new Date().toDateString()) Object.assign(options, {month:"numeric", day:"numeric"});
     const time = element("time", timestamp.toLocaleString("zh-CN", options) + " 更新");
     time.dateTime = a.updated_at;
-    header.insertBefore(time, header.querySelector(".refresh"));
+    if (refreshButton) {
+      refreshButton.prepend(time);
+      refreshButton.setAttribute("aria-label", route.title + "，" + time.textContent + "，立即刷新");
+    } else {
+      header.append(time);
+    }
   }
   const departure = element("div", undefined, "departure");
   const eta = element("p", undefined, "eta");
@@ -422,7 +438,7 @@ class AmapCommuteCard extends HTMLElement {
     const card = this.cards.get(id).card;
     const button = card.querySelector(".refresh");
     button.disabled = true;
-    button.textContent = "刷新中…";
+    button.setAttribute("aria-busy", "true");
     card.querySelector(".refresh-error")?.remove();
     try {
       await this.ha.callService("button", "press", {entity_id: entityId});
@@ -435,7 +451,7 @@ class AmapCommuteCard extends HTMLElement {
       const current = this.cards.get(id)?.card.querySelector(".refresh");
       if (current) {
         current.disabled = false;
-        current.textContent = "立即刷新";
+        current.removeAttribute("aria-busy");
       }
     }
   };
