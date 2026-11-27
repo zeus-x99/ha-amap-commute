@@ -33,11 +33,12 @@ const css = `
     border-radius:0 10px 10px 0; background:color-mix(in srgb,var(--primary-color) 5%,var(--ha-card-background,var(--card-background-color))) }
   .eta { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px }
   .arrival { font-size:1rem; line-height:1.5 }
-  .arrival b { font-size:1.65rem; font-variant-numeric:tabular-nums; white-space:nowrap }
+  .latest b { font-size:1.65rem; font-variant-numeric:tabular-nums; white-space:nowrap }
   .note { font-size:1rem; font-weight:600 }
   .note[data-tone=late] { color:var(--error-color,#bf3030) }
-  .latest { display:flex; flex-wrap:wrap; gap:2px 14px; margin-top:6px; color:var(--secondary-text-color); font-size:.9rem }
-  .latest b { color:var(--primary-text-color); font-weight:600 }
+  .latest { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 14px; margin-bottom:4px }
+  .target { color:var(--secondary-text-color); font-size:.9rem }
+  .arrival b { font-variant-numeric:tabular-nums; font-weight:600 }
   .arrival[hidden] { display:none }
   .current-plan { font-weight:600; color:var(--primary-color); margin-inline-end:.5em }
   .traffic-key { display:flex; flex-wrap:wrap; gap:3px 12px }
@@ -45,7 +46,7 @@ const css = `
   .traffic-key i { width:8px; height:8px; border-radius:50% }
   .steps li { padding:4px 0 } .empty { padding:8px 0 }
   @media(max-width:600px){main{padding:10px}article{padding:14px}.plans{grid-template-columns:1fr}
-    .departure{padding:10px 12px}.eta{gap:2px 8px}.note{font-size:.9rem}.arrival b{font-size:1.55rem}
+    .departure{padding:10px 12px}.eta{gap:2px 8px}.note{font-size:.9rem}.latest b{font-size:1.55rem}
     button.plan{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 8px}
     button.plan .metrics{justify-content:flex-end}button.plan [role=alert]{grid-column:1/-1}
     }
@@ -298,7 +299,7 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
   const cutoff = element("span");
   cutoff.append("最晚 ", element("b"), " 出发");
   latest.append(cutoff, element("span", undefined, "target"));
-  departure.append(eta, latest);
+  departure.append(latest, eta);
   card.append(departure);
   if (a.selection_fallback) card.append(element("p", "本次未匹配到原选路线，暂用其他可用方案。"));
   if (a.plans?.length) card.append(planChooser(selectPlan, route.selector, a));
