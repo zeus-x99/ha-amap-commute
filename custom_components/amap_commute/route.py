@@ -1,14 +1,13 @@
 """Ordered driving legs from the Amap Web Service API."""
 
-import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import cached_property
 from hashlib import sha256
 
-import aiohttp
-
 from homeassistant.helpers.update_coordinator import UpdateFailed
+
+from .api import request_json
 
 DOMAIN = "amap_commute"
 TRAFFIC_STATUSES = {"畅通", "缓行", "拥堵", "严重拥堵", "未知"}
@@ -104,18 +103,11 @@ class Plan:
         return result
 
 
-
 @dataclass
 class Routes:
     plans: list[Plan]
     fetched_at: str
     chunked: bool
-
-
-class AmapError(UpdateFailed):
-    def __init__(self, code):
-        self.code = code
-        super().__init__(f"Amap error {code}")
 
 
 def parse_plan(path, stops, number):
@@ -160,16 +152,7 @@ async def fetch_plans(session, key, stops):
     if len(stops) > 2:
         params["waypoints"] = ";".join(location for _, location in stops[1:-1])
     try:
-        for attempt in range(2):
-            async with session.get("https://restapi.amap.com/v5/direction/driving",
-                                   params=params, timeout=aiohttp.ClientTimeout(total=15),
-                                   raise_for_status=True) as response:
-                data = await response.json()
-            if data.get("infocode") != "10021" or attempt:
-                break
-            await asyncio.sleep(1.1)
-        if data["status"] != "1":
-            raise AmapError(str(data.get("infocode", "unknown")))
+        data = await request_json(session, "direction/driving", params, timeout=15)
         plans = []
         for number, path in enumerate(data["route"]["paths"], start=1):
             try:
@@ -179,8 +162,6 @@ async def fetch_plans(session, key, stops):
         if not plans:
             raise ValueError("No route")
         return plans
-    except (aiohttp.ClientError, asyncio.TimeoutError):
-        raise UpdateFailed("Amap request failed") from None
     except (KeyError, IndexError, TypeError, ValueError):
         raise UpdateFailed("Incomplete driving route from Amap") from None
 

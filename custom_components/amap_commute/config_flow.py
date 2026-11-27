@@ -1,8 +1,5 @@
 """Build an ordered itinerary from Amap place search or GCJ-02 coordinates."""
 
-import asyncio
-
-import aiohttp
 import voluptuous as vol
 
 from homeassistant import config_entries
@@ -12,7 +9,8 @@ from homeassistant.helpers.selector import NumberSelector, SelectSelector, TextS
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from . import DEFAULT_ARRIVAL_TIME, DEFAULT_REFRESH_MINUTES, MIDNIGHT, remember_validation
-from .route import DOMAIN, AmapError, coordinate, fetch_route, parse_stops
+from .api import AmapError, request_json
+from .route import DOMAIN, coordinate, fetch_route, parse_stops
 
 
 async def search_places(session, key, keyword, city):
@@ -20,15 +18,7 @@ async def search_places(session, key, keyword, city):
     if city:
         params.update(region=city, city_limit="true")
     try:
-        for attempt in range(2):
-            async with session.get("https://restapi.amap.com/v5/place/text", params=params,
-                                   timeout=aiohttp.ClientTimeout(total=12), raise_for_status=True) as response:
-                data = await response.json()
-            if data.get("infocode") != "10021" or attempt:
-                break
-            await asyncio.sleep(1.1)
-        if data["status"] != "1":
-            raise AmapError(str(data.get("infocode", "unknown")))
+        data = await request_json(session, "place/text", params, timeout=12)
         results = []
         for poi in data.get("pois") or []:
             try:
@@ -43,7 +33,7 @@ async def search_places(session, key, keyword, city):
             label = " · ".join([name, *(v for v in address if isinstance(v, str) and v), location])
             results.append((name, location, label))
         return results
-    except (aiohttp.ClientError, asyncio.TimeoutError, KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError):
         raise UpdateFailed("Amap place search failed") from None
 
 

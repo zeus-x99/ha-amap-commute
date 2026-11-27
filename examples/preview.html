@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高德通勤 · 模拟路线</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; connect-src 'none'">
+<style>
+  :root { color-scheme:light; --primary-color:#087b83; --primary-text-color:#172d35;
+    --secondary-text-color:#51656e; --divider-color:#d8e1e2; --ha-card-background:white;
+    --ha-font-family-body:system-ui,"Noto Sans CJK SC",sans-serif }
+  body { margin:0; background:#f1f5f5; font-family:var(--ha-font-family-body); color:var(--primary-text-color) }
+  body > p { max-width:960px; margin:20px auto 0; padding:0 clamp(10px,3vw,32px); color:var(--secondary-text-color); font-size:.88rem }
+</style>
+<body>
+<p>模拟路线 · 08:30 出发，目标 09:15 前到达。点击方案可比较路况。</p>
+<amap-commute-card></amap-commute-card>
+<script src="../www/amap-commute-card.js"></script>
+<script>
+  const stops = ["青禾小区", "云杉书店", "晨光园区"];
+  function leg(index, minutes, road, traffic, instruction) {
+    const meters = Object.values(traffic).reduce((sum, n) => sum + n, 0);
+    return {origin: stops[index], destination: stops[index + 1], minutes, km: meters / 1000,
+      road, traffic_meters: traffic, steps: [{text: instruction}, {text: "驶入" + stops[index + 1] + "入口。"}]};
+  }
+  const routes = [
+    {tolls: 0, legs: [
+      leg(0, 12, "青禾路", {畅通: 3900, 缓行: 900}, "沿青禾路向东行驶，在书店路口右转。"),
+      leg(1, 26, "云杉大道", {畅通: 8200, 缓行: 2900, 拥堵: 1500}, "沿云杉大道直行，在园区南路左转。")]},
+    {tolls: 3, legs: [
+      leg(0, 11, "林荫路", {畅通: 5100, 缓行: 400}, "沿林荫路行驶，在第二个路口左转。"),
+      leg(1, 24, "环湖快速路", {畅通: 14300, 缓行: 900}, "经环湖快速路行驶，从园区出口驶出。")]},
+    {tolls: 0, legs: [
+      leg(0, 16, "溪桥路", {畅通: 2300, 缓行: 1200, 拥堵: 700}, "沿溪桥路过桥，在桥头路口右转。"),
+      leg(1, 32, "晨光路", {畅通: 5600, 缓行: 2600, 拥堵: 1900, 严重拥堵: 600}, "沿晨光路直行，经东门路进入园区。")]}
+  ];
+  const plans = routes.map(({legs, tolls}, i) => ({
+    number: i + 1, recommended: i === 0, tolls, roads: legs.map(l => l.road),
+    minutes: legs.reduce((sum, l) => sum + l.minutes, 0),
+    km: legs.reduce((sum, l) => sum + l.km, 0),
+    congested_km: legs.reduce((sum, l) => sum + (l.traffic_meters.拥堵 || 0) + (l.traffic_meters.严重拥堵 || 0), 0) / 1000
+  }));
+  // Freeze the simulated clock so the same example also works offline tomorrow.
+  const now = new Date();
+  now.setHours(8, 30, 0, 0);
+  Date.now = () => now.getTime();
+  const deadline = new Date(now);
+  deadline.setHours(9, 15);
+  const target = new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+  const card = document.querySelector("amap-commute-card");
+  const options = plans.map(p => "方案 " + p.number);
+  const sensor = "sensor.demo_duration", selector = "select.demo_plan";
+  function show(index) {
+    const attributes = {amap_route_id: "demo", route_name: "早班通勤", updated_at: now.toISOString(),
+      departure: {arrive_by: target, duration_seconds: plans[index].minutes * 60},
+      selected_index: index, plans, legs: routes[index].legs};
+    card.hass = {states: {
+      [sensor]: {entity_id: sensor, state: String(plans[index].minutes), attributes},
+      [selector]: {entity_id: selector, state: options[index], attributes: {amap_route_id: "demo", options}}
+    }, config: {time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone},
+    callService(domain, service, {entity_id, option}) {
+      if (domain === "select" && service === "select_option" && entity_id === selector && options.includes(option)) {
+        show(options.indexOf(option));
+      }
+    }};
+  }
+  show(0);
+</script>
+</body>
+</html>
