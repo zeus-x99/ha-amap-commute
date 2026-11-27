@@ -22,6 +22,7 @@ const css = `
   .plan-label { font-size:.8rem } .metrics { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px }
   strong { font-size:1.45rem; font-variant-numeric:tabular-nums } .metrics span,.numbers { font-size:.9rem }
   details.itinerary { border-top:1px solid var(--divider-color); margin-top:14px; padding-top:10px }
+  .cost { display:block; margin-top:6px }
   summary,a { color:var(--primary-color) } summary { cursor:pointer; width:fit-content }
   a { text-decoration:none; overflow-wrap:anywhere } a:hover { text-decoration:underline }
   ol { list-style:none; padding:0; margin:0 } li { padding:10px 0 0 } .roads { margin-top:10px; overflow-wrap:anywhere }
@@ -44,9 +45,9 @@ const css = `
   .traffic-key i { width:8px; height:8px; border-radius:50% }
   .steps li { padding:4px 0 } .empty { padding:8px 0 }
   @media(max-width:600px){main{padding:10px}article{padding:14px}.plans{grid-template-columns:1fr}
-    .departure{padding:10px 12px}.eta{display:grid;gap:0}.arrival b{font-size:1.55rem}
+    .departure{padding:10px 12px}.eta{gap:2px 8px}.note{font-size:.9rem}.arrival b{font-size:1.55rem}
     button.plan{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 8px}
-    button.plan .metrics{justify-content:flex-end}button.plan small{grid-column:1/-1}
+    button.plan .metrics{justify-content:flex-end}button.plan [role=alert]{grid-column:1/-1}
     }
 `;
 
@@ -177,13 +178,13 @@ function updateDeparture(route, formatter, now) {
   if (!advice) return;
 
   const arrival = advice.arrive_by.slice(11, 19);
-  const target = (advice.tomorrow ? "明天 " : "今天 ") +
-    (arrival.endsWith(":00") ? arrival.slice(0, 5) : arrival) + " 前到达";
+  const target = (advice.tomorrow ? "明天 " : "") +
+    (arrival.endsWith(":00") ? arrival.slice(0, 5) : arrival) + " 前";
   const margin = advice.margin_minutes;
-  let status = "按本次路况";
+  let status = "";
   if (Number.isFinite(margin)) {
-    status = margin === 0 ? "预计准点" :
-      (margin < 0 ? "预计晚到 " : "预计提前 ") + formatDuration(Math.abs(margin));
+    status = margin === 0 ? "准点" :
+      (margin < 0 ? "晚到 " : "提前 ") + formatDuration(Math.abs(margin));
     if (advice.tomorrow) status = "相对今天目标，" + status;
   }
   const eta = line.querySelector(".arrival");
@@ -198,7 +199,7 @@ function updateDeparture(route, formatter, now) {
   const leavePrefix = leaveDay === today ? "" :
     advice.tomorrow && leaveDay === advice.arrive_by.slice(0, 10) ? "明天 " : leaveDay + " ";
   setText(line.querySelector(".latest b"), leavePrefix + advice.leave_at.slice(11, 16));
-  setText(line.querySelector(".target"), "目标：" + target);
+  setText(line.querySelector(".target"), "目标 " + target);
 }
 
 function planChooser(selectPlan, selector, attributes) {
@@ -218,8 +219,7 @@ function planChooser(selectPlan, selector, attributes) {
     }
     const metrics = element("div", undefined, "metrics");
     metrics.append(element("strong", formatDuration(plan.minutes)), element("span", formatDistance(plan.km)));
-    const traffic = plan.congested_km == null ? "路况未知" : "已知拥堵 " + formatDistance(plan.congested_km);
-    button.append(metrics, element("small", formatTolls(plan.tolls) + " · " + traffic));
+    button.append(metrics);
     group.append(button);
     if (!multiple) continue;
     button.setAttribute("aria-pressed", String(index === attributes.selected_index));
@@ -310,6 +310,10 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
   details.open = openStates.get(id) ?? true;
   details.append(element("summary", "路线详情"));
   const selected = a.plans?.[a.selected_index];
+  if (selected) {
+    const traffic = selected.congested_km == null ? "路况未知" : "已知拥堵 " + formatDistance(selected.congested_km);
+    details.append(element("small", formatTolls(selected.tolls) + " · " + traffic, "cost"));
+  }
   if (selected?.roads?.length) details.append(element("p", "途经 " + selected.roads.join(" → "), "roads"));
   const list = element("ol");
   for (const [index, leg] of a.legs.entries()) {
