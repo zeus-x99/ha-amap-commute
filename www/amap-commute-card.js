@@ -9,7 +9,9 @@ const css = `
   article { background:var(--ha-card-background,var(--card-background-color)); border:1px solid var(--divider-color);
     border-radius:16px; padding:18px 20px; min-width:0 }
   header,.leg { display:flex; align-items:baseline; justify-content:space-between; gap:12px }
-  header { margin-bottom:14px } h2,p { margin:0 } h2 { font-size:1.18rem; overflow-wrap:anywhere }
+  header { margin-bottom:14px; flex-wrap:wrap } header h2 { margin-inline-end:auto }
+  .refresh { border:0; background:transparent; color:var(--primary-color); font:inherit; font-size:.85rem; cursor:pointer; padding:4px }
+  .refresh:disabled { opacity:.6; cursor:default } h2,p { margin:0 } h2 { font-size:1.18rem; overflow-wrap:anywhere }
   small,time,.roads { color:var(--secondary-text-color); font-size:.83rem }
   time { white-space:nowrap } .plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:8px }
   .plan { display:grid; align-content:start; gap:5px; text-align:left; font:inherit; color:inherit; min-width:0 }
@@ -125,9 +127,14 @@ function departureAt(advice, formatter, now) {
   const wallTarget = tomorrow ? wallToday + DAY_MS : wallToday;
   const deadline = tomorrow ? deadlineInZone(formatter, wallTarget) : today;
   const trip = advice.duration_seconds * 1000;
+  const eta = localTime(formatter, now + trip);
+  const etaDay = eta.slice(0, 10);
+  const nextDay = new Date(wallToday + DAY_MS).toISOString().slice(0, 10);
+  const etaPrefix = etaDay === localNow.slice(0, 10) ? "" : etaDay === nextDay ? "明天 " : etaDay + " ";
   // Use the last whole minute that still arrives strictly before the deadline.
   const leave = Math.floor((deadline - trip - 1) / MINUTE_MS) * MINUTE_MS;
   return {
+    eta: etaPrefix + eta.slice(11, 16),
     arrive_by: new Date(wallTarget).toISOString().slice(0, 19),
     leave_at: localTime(formatter, leave), tomorrow,
     margin_minutes: (today - Math.floor(now / 1000) * 1000 - trip) / MINUTE_MS
@@ -153,7 +160,8 @@ function updateDeparture(route, formatter, now) {
     if (advice.tomorrow) status = "相对今天目标，" + status;
   }
   const leaveText = "最晚 " + leavePrefix + advice.leave_at.slice(11, 16) + " 出发";
-  const statusText = target + " 前到达 · " + status;
+  const etaText = advice.eta ? "现在出发，预计 " + advice.eta + " 到达 · " : "";
+  const statusText = etaText + target + " 前到达 · " + status;
   if (line.firstChild.textContent !== leaveText) line.firstChild.textContent = leaveText;
   if (line.lastChild.textContent !== statusText) line.lastChild.textContent = statusText;
 }
@@ -197,7 +205,7 @@ function collectRoutes(entries, states) {
   }
   for (const state of Object.values(states)) {
     const a = state.attributes;
-    const id = a.amap_route_id;
+    const id = a.amap_route_id ?? a.amap_refresh_for;
     if (!id) continue;
     // Live states can arrive before the config-entry subscription's first snapshot.
     if (!routes.has(id)) {
@@ -205,7 +213,8 @@ function collectRoutes(entries, states) {
       routes.set(id, {disabled: false});
     }
     const route = routes.get(id);
-    if (state.entity_id.startsWith("select.")) route.selector = state;
+    if (a.amap_refresh_for) route.refreshId = state.entity_id;
+    else if (state.entity_id.startsWith("select.")) route.selector = state;
     else if (state.entity_id.startsWith("sensor.")) {
       route.sensor = state;
       route.title ??= a.route_name;
@@ -214,11 +223,19 @@ function collectRoutes(entries, states) {
   return routes;
 }
 
-function routeCard(id, route, selectPlan, oldCard) {
+function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
   const card = element("article");
   const header = element("header");
   header.append(element("h2", route.title));
   card.append(header);
+  if (route.refreshId && !route.disabled) {
+    const button = element("button", refreshing ? "刷新中…" : "立即刷新", "refresh");
+    button.type = "button";
+    button.disabled = refreshing;
+    button.setAttribute("aria-label", route.title + "立即刷新");
+    button.onclick = () => refresh(id, route.refreshId);
+    header.append(button);
+  }
   const sensor = route.sensor;
   const a = sensor?.attributes;
   if (route.disabled || !Array.isArray(a?.legs) || ["unknown", "unavailable"].includes(sensor.state)) {
@@ -231,7 +248,7 @@ function routeCard(id, route, selectPlan, oldCard) {
     if (timestamp.toDateString() !== new Date().toDateString()) Object.assign(options, {month:"numeric", day:"numeric"});
     const time = element("time", timestamp.toLocaleString("zh-CN", options) + " 更新");
     time.dateTime = a.updated_at;
-    header.append(time);
+    header.insertBefore(time, header.querySelector(".refresh"));
   }
   const departure = element("p", undefined, "departure");
   departure.append(element("b"), element("small"));
@@ -276,6 +293,7 @@ class AmapCommuteCard extends HTMLElement {
     this.main.append(this.message);
     this.shadowRoot.append(element("style", css), this.main);
     this.cards = new Map();
+    this.refreshing = new Set();
   }
 
   setConfig() {}
@@ -350,15 +368,39 @@ class AmapCommuteCard extends HTMLElement {
   selectPlan = (entityId, option) =>
     this.ha.callService("select", "select_option", {entity_id: entityId, option});
 
+  refresh = async (id, entityId) => {
+    if (this.refreshing.has(id)) return;
+    this.refreshing.add(id);
+    const card = this.cards.get(id).card;
+    const button = card.querySelector(".refresh");
+    button.disabled = true;
+    button.textContent = "刷新中…";
+    card.querySelector(".refresh-error")?.remove();
+    try {
+      await this.ha.callService("button", "press", {entity_id: entityId});
+    } catch {
+      const error = element("small", "刷新失败，请重试。", "refresh-error");
+      error.setAttribute("role", "alert");
+      this.cards.get(id)?.card.querySelector("header").after(error);
+    } finally {
+      this.refreshing.delete(id);
+      const current = this.cards.get(id)?.card.querySelector(".refresh");
+      if (current) {
+        current.disabled = false;
+        current.textContent = "立即刷新";
+      }
+    }
+  };
+
   render(zoneChanged = false) {
     const routes = collectRoutes(this.entries, this.ha.states);
     for (const [id, route] of routes) {
       if (!route.title) continue;
       const old = this.cards.get(id);
-      const rebuild = !old || route.title !== old.title || route.disabled !== old.disabled ||
+      const rebuild = !old || route.title !== old.title || route.disabled !== old.disabled || route.refreshId !== old.refreshId ||
         !sameState(old.sensor, route.sensor) || !sameState(old.selector, route.selector);
       if (rebuild) {
-        route.card = routeCard(id, route, this.selectPlan, old?.card);
+        route.card = routeCard(id, route, this.selectPlan, this.refresh, this.refreshing.has(id), old?.card);
         if (old) old.card.replaceWith(route.card);
         else this.main.append(route.card);
       } else {

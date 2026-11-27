@@ -5,6 +5,7 @@ import datetime as dt
 
 from homeassistant.const import Platform
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_utc_time_change
@@ -18,7 +19,7 @@ DEFAULT_REFRESH_MINUTES = 15
 DEFAULT_ARRIVAL_TIME = "09:15:00"
 MIDNIGHT = "00:00:00"
 
-PLATFORMS = [Platform.SENSOR, Platform.SELECT, Platform.SWITCH, Platform.TIME]
+PLATFORMS = [Platform.SENSOR, Platform.SELECT, Platform.SWITCH, Platform.TIME, Platform.BUTTON]
 
 
 def remember_validation(hass, key, stops, routes):
@@ -38,6 +39,7 @@ class RouteCoordinator(DataUpdateCoordinator):
     selected_index = 0
     selection_fallback = False
     fetch_task = None
+    manual_refresh = None
     _cancel_window_listener = None
 
     @callback
@@ -97,10 +99,31 @@ class RouteCoordinator(DataUpdateCoordinator):
             self.async_update_listeners()
             await self.async_refresh()
         else:
-            if self.fetch_task is not None:
+            if self.fetch_task is not None and not (self.manual_refresh and not self.manual_refresh.done()):
                 self.fetch_task.cancel()
             # HA cancels the pending timer and respects the entry's polling preference.
             self.async_set_updated_data(self.data)
+
+    async def async_refresh_now(self):
+        # Share work across dashboard clients and automatic refreshes for this entry.
+        task = self.manual_refresh
+        if task is None or task.done():
+            task = self.fetch_task
+            if task is None or task.cancelling():
+                task = self.config_entry.async_create_background_task(
+                    self.hass, self.async_refresh(), "Manual commute refresh", eager_start=False)
+                self.manual_refresh = task
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if asyncio.current_task().cancelling():
+                raise
+            raise HomeAssistantError("路线刷新已中断，请重试。") from None
+        finally:
+            if self.manual_refresh is task and task.done():
+                self.manual_refresh = None
+        if not self.last_update_success:
+            raise HomeAssistantError("路线刷新失败，请稍后重试。") from self.last_exception
 
     def match_selection(self, routes):
         self.selected_index = 0
@@ -148,7 +171,7 @@ async def async_setup_entry(hass, entry):
     validated = hass.data.get(DOMAIN, {}).pop((key, tuple(stops)), None)
 
     async def update():
-        if coordinator.active_interval() is None:
+        if asyncio.current_task() is not coordinator.manual_refresh and coordinator.active_interval() is None:
             return coordinator.data
         task = hass.async_create_task(fetch_route(async_get_clientsession(hass), key, stops))
         coordinator.fetch_task = task

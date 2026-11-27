@@ -49,15 +49,22 @@
   const card = document.querySelector("amap-commute-card");
   const options = plans.map(p => "方案 " + p.number);
   const sensor = "sensor.demo_duration", selector = "select.demo_plan";
+  let updated = new Date(now.getTime() - 60000);
+  const refresh = "button.demo_refresh";
   function show(index) {
-    const attributes = {amap_route_id: "demo", route_name: "早班通勤", updated_at: now.toISOString(),
+    const attributes = {amap_route_id: "demo", route_name: "早班通勤", updated_at: updated.toISOString(),
       departure: {arrive_by: target, duration_seconds: plans[index].minutes * 60},
       selected_index: index, plans, legs: routes[index].legs};
     card.hass = {states: {
+      [refresh]: {entity_id: refresh, state: "unknown", attributes: {amap_refresh_for: "demo"}},
       [sensor]: {entity_id: sensor, state: String(plans[index].minutes), attributes},
       [selector]: {entity_id: selector, state: options[index], attributes: {amap_route_id: "demo", options}}
     }, config: {time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone},
     callService(domain, service, {entity_id, option}) {
+      if (domain === "button" && service === "press" && entity_id === refresh) {
+        updated = new Date(Date.now());
+        show(index);
+      }
       if (domain === "select" && service === "select_option" && entity_id === selector && options.includes(option)) {
         show(options.indexOf(option));
       }
