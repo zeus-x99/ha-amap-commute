@@ -22,7 +22,6 @@ const css = `
   .plan-label { font-size:.8rem } .metrics { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px }
   strong { font-size:1.45rem; font-variant-numeric:tabular-nums } .metrics span,.numbers { font-size:.9rem }
   details.itinerary { border-top:1px solid var(--divider-color); margin-top:14px; padding-top:10px }
-  .cost { display:block; margin-top:6px }
   summary,a { color:var(--primary-color) } summary { cursor:pointer; width:fit-content }
   a { text-decoration:none; overflow-wrap:anywhere } a:hover { text-decoration:underline }
   ol { list-style:none; padding:0; margin:0 } li { padding:10px 0 0 } .roads { margin-top:10px; overflow-wrap:anywhere }
@@ -48,7 +47,7 @@ const css = `
   @media(max-width:600px){main{padding:10px}article{padding:14px}.plans{grid-template-columns:1fr}
     .departure{padding:10px 12px}.eta{gap:2px 8px}.note{font-size:.9rem}.latest b{font-size:1.55rem}
     button.plan{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 8px}
-    button.plan .metrics{justify-content:flex-end}button.plan [role=alert]{grid-column:1/-1}
+    button.plan .metrics{justify-content:flex-end}button.plan small{grid-column:1/-1}
     }
 `;
 
@@ -220,7 +219,8 @@ function planChooser(selectPlan, selector, attributes) {
     }
     const metrics = element("div", undefined, "metrics");
     metrics.append(element("strong", formatDuration(plan.minutes)), element("span", formatDistance(plan.km)));
-    button.append(metrics);
+    const traffic = plan.congested_km == null ? "路况未知" : "已知拥堵 " + formatDistance(plan.congested_km);
+    button.append(metrics, element("small", formatTolls(plan.tolls) + " · " + traffic));
     group.append(button);
     if (!multiple) continue;
     button.setAttribute("aria-pressed", String(index === attributes.selected_index));
@@ -311,10 +311,6 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
   details.open = openStates.get(id) ?? true;
   details.append(element("summary", "路线详情"));
   const selected = a.plans?.[a.selected_index];
-  if (selected) {
-    const traffic = selected.congested_km == null ? "路况未知" : "已知拥堵 " + formatDistance(selected.congested_km);
-    details.append(element("small", formatTolls(selected.tolls) + " · " + traffic, "cost"));
-  }
   if (selected?.roads?.length) details.append(element("p", "途经 " + selected.roads.join(" → "), "roads"));
   const list = element("ol");
   for (const [index, leg] of a.legs.entries()) {
