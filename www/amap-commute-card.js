@@ -13,7 +13,8 @@ const css = `
   .refresh { display:inline-flex; gap:6px; align-items:center; justify-content:center; min-width:40px; min-height:40px;
     padding:0 6px; border:0; border-radius:8px; background:transparent; color:var(--secondary-text-color); font:inherit; cursor:pointer }
   .refresh:hover { background:color-mix(in srgb,currentColor 8%,transparent) }
-  .refresh-icon { font:1.4rem/1 system-ui,sans-serif; color:var(--primary-color) }
+  .refresh time { line-height:20px }
+  .refresh-icon { display:block; flex:none; width:16px; height:16px; color:var(--primary-color) }
   @media(prefers-reduced-motion:no-preference){.refresh:disabled .refresh-icon{animation:spin 1s linear infinite}}
   @keyframes spin { to {transform:rotate(360deg)} }
   button:focus-visible,summary:focus-visible,a:focus-visible { outline:2px solid var(--primary-color); outline-offset:2px }
@@ -280,7 +281,18 @@ function routeCard(id, route, selectPlan, refresh, refreshing, oldCard) {
     if (refreshing) button.setAttribute("aria-busy", "true");
     button.title = "立即刷新";
     button.setAttribute("aria-label", route.title + "，立即刷新");
-    const icon = element("span", "↻", "refresh-icon");
+    const svgNS = "http://www.w3.org/2000/svg";
+    const icon = document.createElementNS(svgNS, "svg");
+    icon.setAttribute("class", "refresh-icon");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    const arrow = document.createElementNS(svgNS, "path");
+    arrow.setAttribute("d", "M20 7v5h-5 M20 12a8 8 0 1 0-2.34 5.66");
+    arrow.setAttribute("fill", "none");
+    arrow.setAttribute("stroke", "currentColor");
+    arrow.setAttribute("stroke-width", "2");
+    arrow.setAttribute("stroke-linecap", "round");
+    arrow.setAttribute("stroke-linejoin", "round");
+    icon.append(arrow);
     icon.setAttribute("aria-hidden", "true");
     button.append(icon);
     refreshButton = button;
